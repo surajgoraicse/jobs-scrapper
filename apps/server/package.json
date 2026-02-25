@@ -17,6 +17,9 @@
 		"typescript": "^5"
 	},
 	"dependencies": {
-		"hono": "^4.12.2"
+		"hono": "^4.12.2",
+		"puppeteer": "^24.37.5",
+		"puppeteer-extra": "^3.3.6",
+		"puppeteer-extra-plugin-stealth": "^2.11.2"
 	}
 }
