@@ -1,0 +1,6 @@
+
+[0m[2m[35m$[0m [2m[1mbun build ./index.ts --outdir ../../dist/server --target=bun[0m
+[32mBundled 554 modules in 336ms[0m
+
+  [34mindex.js[33m  12.89 MB  [2m(entry point)[0m
+
