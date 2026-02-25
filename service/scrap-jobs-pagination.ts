@@ -1,4 +1,5 @@
-import type { Page } from "puppeteer";
+import path from "path";
+import type { Browser, Page } from "puppeteer";
 import { generateFilePath } from "../utils/generateFilePath";
 
 async function getResultsCount(page: Page, url: string): Promise<string> {
@@ -38,39 +39,48 @@ async function getResultsCount(page: Page, url: string): Promise<string> {
  * @param count The number of jobs per page.
  */
 export async function scrapJobsPagination(
-	page: Page,
+	browser: Browser,
 	url: string,
-	path: string,
+	filePath: string,
 	count: number
 ) {
-	const resultsCount = await getResultsCount(page, url);
-	console.log("results count ", resultsCount);
-	if (resultsCount == "") {
-		console.log("results count is empty");
-		return;
-	}
-	const totalJobs = parseInt(resultsCount);
-	if (!totalJobs) {
-		console.log("results count is not a number");
-		return;
-	}
-	const parsedPath = generateFilePath(path);
-	const totalPages = Math.ceil(totalJobs / count);
+	try {
+		let page = await browser.newPage();
+		const resultsCount = await getResultsCount(page, url);
+		await page.close();
+		if (resultsCount == "") {
+			console.log("results count is empty");
+			return;
+		}
+		const totalJobs = parseInt(resultsCount);
+		if (!totalJobs) {
+			console.log("results count is not a number");
+			return;
+		}
+		console.log("total jobs", totalJobs);
 
-	const parseUrl = new URL(url);
-	parseUrl.searchParams.set("count", count.toString());
+		page = await browser.newPage();
+		const parsedPath = generateFilePath(filePath);
+		const totalPages = Math.ceil(totalJobs / count);
 
-	for (let i = 0; i < totalPages; i++) {
-		parseUrl.searchParams.set("start", (i * count).toString());
-		await page.goto(parseUrl.toString());
-		await Bun.sleep(5000);
-		await page.waitForSelector(".jobs-search-results-list__pagination", {
-			visible: true,
-		});
-
-		const html = await page.content();
-		Bun.write(parsedPath + i + ".html", html);
-		await Bun.sleep(1000);
+		const parseUrl = new URL(url);
+		parseUrl.searchParams.set("count", count.toString());
+		let timeoutId: NodeJS.Timeout;
+		for (let i = 0; i < totalPages; i++) {
+			timeoutId = setTimeout(() => {
+				throw new Error("Timeout exceeded");
+			}, 20000);
+			parseUrl.searchParams.set("start", (i * count).toString());
+			await page.goto(parseUrl.toString());
+			await Bun.sleep(5000);
+			await page.waitForSelector(".jobs-search-results-list__pagination");
+			const html = await page.content();
+			Bun.write(path.join(parsedPath, i + ".html"), html);
+			console.log("success ", i+1);
+			await Bun.sleep(Math.random() * 4000 + 1000);
+			clearTimeout(timeoutId);
+		}
+	} catch (error) {
+		console.error("Error scraping jobs pagination", error);
 	}
-	return;
 }
